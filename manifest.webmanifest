@@ -1,0 +1,22 @@
+{
+  "id": "/merso-vip-v15.html",
+  "name": "دستیار تخصصی مامایی مرسو",
+  "short_name": "مرسو",
+  "description": "دستیار تخصصی مامایی مرسو — نسخه مستقل",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/merso-vip-v15.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#161311",
+  "theme_color": "#172033",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
