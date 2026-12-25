@@ -1,9 +1,10 @@
 /* Merso PWA — static app shell only; clinical logic and license code remain untouched. */
-const CACHE_NAME = "merso-vip-v15-shell-v1";
+const CACHE_NAME = "merso-vip-v15-shell-v2";
 const APP_SHELL = [
   "/merso-vip-v15.html",
   "/manifest.webmanifest",
-  "/icon.svg"
+  "/icon.svg",
+  "/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (event) => {
