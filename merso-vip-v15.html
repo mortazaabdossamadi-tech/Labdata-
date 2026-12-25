@@ -6,6 +6,13 @@
 <script>window.MERSO_CUSTOMER = "";</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#172033">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مرسو">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
 <title>دستیار تخصصی مامایی مرسو — نسخه مستقل</title>
 <style>
 
@@ -13676,6 +13683,16 @@ function nrCalc(){
 ['nr_wt','nr_ga','nr_st'].forEach(i=>{$(i).addEventListener('input',nrCalc);$(i).addEventListener('change',nrCalc)});
 nrCalc();
 
+</script>
+<!-- Merso PWA: offline app shell; clinical and license logic remain unchanged. -->
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function (error) {
+      console.warn("Merso offline support could not be initialized:", error);
+    });
+  });
+}
 </script>
 </body>
 </html>
