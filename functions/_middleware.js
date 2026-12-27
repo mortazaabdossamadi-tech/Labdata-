@@ -4,7 +4,7 @@ const SESSION_SECONDS = 12 * 60 * 60;
 function toBase64Url(bytes) {
   let binary = "";
   for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function fromBase64Url(value) {
   const base64 = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
@@ -83,7 +83,7 @@ export async function onRequest(context) {
   }
 
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)site_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)site_session=([^;]+)/);
   if (!match || !(await validSession(match[1], seal, username))) return loginPage();
 
   const response = await context.next();
