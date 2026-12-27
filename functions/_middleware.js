@@ -1,5 +1,6 @@
 const encoder = new TextEncoder();
-const SESSION_SECONDS = 12 * 60 * 60;
+// Browsers cap persistent cookies (commonly at 400 days). Renew this cookie on every authenticated request.
+const COOKIE_MAX_AGE = 400 * 24 * 60 * 60;
 
 function toBase64Url(bytes) {
   let binary = "";
@@ -19,7 +20,8 @@ async function signingKey(secret) {
   return crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 async function issueSession(username, secret) {
-  const payload = toBase64Url(encoder.encode(JSON.stringify({ u: username, exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS })));
+  // No fixed token expiry: the persistent cookie is renewed on each authenticated visit.
+  const payload = toBase64Url(encoder.encode(JSON.stringify({ u: username })));
   const key = await signingKey(secret);
   const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
   return payload + "." + toBase64Url(signature);
@@ -32,8 +34,12 @@ async function validSession(token, secret, username) {
     const valid = await crypto.subtle.verify("HMAC", key, fromBase64Url(signature), encoder.encode(payload));
     if (!valid) return false;
     const data = JSON.parse(new TextDecoder().decode(fromBase64Url(payload)));
-    return data.u === username && Number(data.exp) > Math.floor(Date.now() / 1000);
+    // Accept unexpired legacy tokens while supporting new non-expiring signed tokens.
+    return data.u === username && (data.exp === undefined || Number(data.exp) > Math.floor(Date.now() / 1000));
   } catch (_) { return false; }
+}
+function sessionCookie(token) {
+  return "site_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + COOKIE_MAX_AGE;
 }
 function loginPage() {
   const html = `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>ورود به سامانه</title><style>
@@ -72,7 +78,7 @@ export async function onRequest(context) {
         return Response.json({ ok: false }, { status: 401, headers: { "Cache-Control": "no-store" } });
       }
       const token = await issueSession(username, seal);
-      return Response.json({ ok: true }, { headers: { "Set-Cookie": "site_session=" + token + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + SESSION_SECONDS, "Cache-Control": "no-store" } });
+      return Response.json({ ok: true }, { headers: { "Set-Cookie": sessionCookie(token), "Cache-Control": "no-store" } });
     } catch (_) {
       return Response.json({ ok: false }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
@@ -83,7 +89,7 @@ export async function onRequest(context) {
   }
 
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\s*)site_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\\s*)site_session=([^;]+)/);
   if (!match || !(await validSession(match[1], seal, username))) return loginPage();
 
   const response = await context.next();
@@ -91,5 +97,7 @@ export async function onRequest(context) {
   headers.set("Cache-Control", "no-store, private");
   headers.set("Pragma", "no-cache");
   headers.set("X-Robots-Tag", "noindex, nofollow");
+  // Sliding renewal keeps returning visitors signed in across browser restarts.
+  headers.append("Set-Cookie", sessionCookie(match[1]));
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
