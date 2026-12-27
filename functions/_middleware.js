@@ -89,7 +89,7 @@ export async function onRequest(context) {
   }
 
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)site_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)site_session=([^;]+)/);
   if (!match || !(await validSession(match[1], seal, username))) return loginPage();
 
   const response = await context.next();
